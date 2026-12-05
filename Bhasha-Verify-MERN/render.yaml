@@ -3,7 +3,7 @@ services:
     name: bhasha-verify-api
     runtime: node
     rootDir: server
-    plan: starter
+    plan: free
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
@@ -72,40 +72,3 @@ services:
         sync: false
       - key: TWILIO_VALIDATE_SIGNATURE
         value: "true"
-
-  - type: web
-    name: bhasha-verify-ai
-    runtime: docker
-    rootDir: ai-service
-    dockerfilePath: ./Dockerfile
-    plan: standard
-    healthCheckPath: /health
-    envVars:
-      - key: ENVIRONMENT
-        value: production
-      - key: INTERNAL_SERVICE_SECRET
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
-      - key: NODE_BACKEND_URL
-        sync: false
-      - key: WHISPER_MODEL_SIZE
-        value: small
-      - key: WHISPER_DEVICE
-        value: cpu
-      - key: WHISPER_COMPUTE_TYPE
-        value: int8
-      - key: HF_HOME
-        value: /app/app/data/models_cache
-      - key: SENTENCE_TRANSFORMERS_HOME
-        value: /app/app/data/models_cache
-      - key: EMBEDDING_MODEL_NAME
-        value: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-      - key: FAISS_INDEX_DIR
-        value: ./app/data/faiss_index
-      - key: RAG_KNOWLEDGE_BASE_PATH
-        value: ./app/data/official_advisories.json
-      - key: RAG_ALLOW_RUNTIME_DOWNLOAD
-        value: "false"
-      - key: ML_ACTIVE_MODEL_VERSION
-        value: uninitialized

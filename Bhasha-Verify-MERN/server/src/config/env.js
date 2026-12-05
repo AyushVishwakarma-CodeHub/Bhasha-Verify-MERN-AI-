@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 dotenv.config({ quiet: true });
 
+const emptyToUndefined = (schema) =>
+  z.preprocess((val) => {
+    if (typeof val === 'string' && val.trim() === '') return undefined;
+    return val;
+  }, schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
@@ -38,7 +44,7 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().min(1).default('bhasha-verify-api'),
   JWT_AUDIENCE: z.string().min(1).default('bhasha-verify-client'),
 
-  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_ID: emptyToUndefined(z.string().min(1)),
 
   // Configurable LLM & Whisper model identifiers (no hardcoded provider defaults in business logic)
   GEMINI_API_KEY: z.string().optional(),
@@ -70,8 +76,8 @@ const envSchema = z.object({
   URL_SCREENSHOT_ENABLED: z.enum(['true', 'false']).optional(),
   URL_SCREENSHOT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(15000).default(8000),
   URL_SCREENSHOT_MAX_BYTES: z.coerce.number().int().min(16384).max(1572864).default(786432),
-  URL_FETCH_SERVICE_URL: z.string().url().optional(),
-  URL_FETCH_SERVICE_SECRET: z.string().optional(),
+  URL_FETCH_SERVICE_URL: emptyToUndefined(z.string().url()),
+  URL_FETCH_SERVICE_SECRET: emptyToUndefined(z.string()),
   SAFE_BROWSING_MODE: z.enum(['non_commercial', 'web_risk', 'disabled']).default('non_commercial'),
   GOOGLE_SAFE_BROWSING_API_KEY: z.string().optional(),
   GOOGLE_WEB_RISK_API_KEY: z.string().optional(),
@@ -82,15 +88,15 @@ const envSchema = z.object({
   MAX_AUDIO_SIZE_MB: z.coerce.number().int().min(1).max(50).default(25),
   RETAIN_RAW_MESSAGES: z.enum(['true', 'false']).default('false'),
 
-  TWILIO_ACCOUNT_SID: z.string().optional(),
-  TWILIO_AUTH_TOKEN: z.string().optional(),
-  TWILIO_WHATSAPP_FROM: z.string().optional(),
-  TWILIO_WEBHOOK_URL: z.string().url().optional(),
-  TWILIO_VALIDATE_SIGNATURE: z.enum(['true', 'false']).optional(),
+  TWILIO_ACCOUNT_SID: emptyToUndefined(z.string()),
+  TWILIO_AUTH_TOKEN: emptyToUndefined(z.string()),
+  TWILIO_WHATSAPP_FROM: emptyToUndefined(z.string()),
+  TWILIO_WEBHOOK_URL: emptyToUndefined(z.string().url()),
+  TWILIO_VALIDATE_SIGNATURE: emptyToUndefined(z.enum(['true', 'false'])),
 
   // AI Service Bridge
-  AI_SERVICE_URL: z.string().url().optional(),
-  AI_SERVICE_SHARED_SECRET: z.string().optional(),
+  AI_SERVICE_URL: emptyToUndefined(z.string().url()),
+  AI_SERVICE_SHARED_SECRET: emptyToUndefined(z.string()),
   AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(120000).default(30000),
 });
 

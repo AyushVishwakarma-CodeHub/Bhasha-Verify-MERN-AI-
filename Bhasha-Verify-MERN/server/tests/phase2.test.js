@@ -87,6 +87,20 @@ describe('Environment Validation & Security Guards', () => {
         JWT_REFRESH_SECRET: 'short',
       })
     ).toThrow(/Invalid environment configuration/);
+
+    const withBlankOptionals = loadEnv({
+      NODE_ENV: 'production',
+      CLIENT_ORIGIN: 'https://bhasha-verify.vercel.app',
+      MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.net/bhasha_verify',
+      JWT_ACCESS_SECRET: 'test-access-secret-minimum-32-characters-long-1234',
+      JWT_REFRESH_SECRET: 'test-refresh-secret-minimum-32-characters-long-5678',
+      AI_SERVICE_URL: '',
+      GOOGLE_CLIENT_ID: '',
+      TWILIO_WEBHOOK_URL: '',
+    });
+    expect(withBlankOptionals.AI_SERVICE_URL).toBeUndefined();
+    expect(withBlankOptionals.GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(withBlankOptionals.TWILIO_WEBHOOK_URL).toBeUndefined();
   });
 
   test('rejects NoSQL operator injection attempts ($ne / $gt)', async () => {
