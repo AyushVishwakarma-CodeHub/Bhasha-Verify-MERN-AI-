@@ -22,14 +22,14 @@ RUN composer install --no-dev --optimize-autoloader
 RUN echo "<VirtualHost *:80>\n\
     DocumentRoot /var/www/html\n\
     <Directory /var/www/html>\n\
-        AllowOverride All\n\
-        Require all granted\n\
+    AllowOverride All\n\
+    Require all granted\n\
     </Directory>\n\
     ErrorLog \${APACHE_LOG_DIR}/error.log\n\
     CustomLog \${APACHE_LOG_DIR}/access.log combined\n\
-</VirtualHost>" > /etc/apache2/sites-available/000-default.conf
+    </VirtualHost>" > /etc/apache2/sites-available/000-default.conf
 
-# Set permissions
+# Set permissions5
 RUN chown -R www-data:www-data /var/www/html
 
 EXPOSE 80

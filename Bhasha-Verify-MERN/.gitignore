@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Python / AI Service
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Environment variables (never commit real credentials)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+client/.env*
+!client/.env.example
+server/.env*
+!server/.env.example
+ai-service/.env*
+!ai-service/.env.example
+
+# Model weights, vector indices & temporary media uploads
+ai-service/models_cache/
+ai-service/data/faiss_index/
+ai-service/app/data/models_cache/
+ai-service/app/data/faiss_index/
+*.bin
+*.safetensors
+*.pt
+*.onnx
+server/uploads/
+tmp/
+
+# Logs & OS artifacts
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

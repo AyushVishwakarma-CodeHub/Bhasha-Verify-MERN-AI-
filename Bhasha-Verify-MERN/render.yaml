@@ -1,0 +1,111 @@
+services:
+  - type: web
+    name: bhasha-verify-api
+    runtime: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_TLS
+        value: "true"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: RETAIN_RAW_MESSAGES
+        value: "false"
+      - key: ADMIN_SEED_EMAILS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_LITE_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_LLM_FALLBACK_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_WHISPER_MODEL
+        value: whisper-large-v3-turbo
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: AI_SERVICE_SHARED_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: URL_FETCH_ENABLED
+        value: "true"
+      - key: URL_FETCH_ISOLATED_WORKER
+        value: "true"
+      - key: URL_SCREENSHOT_ENABLED
+        value: "true"
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
+        sync: false
+      - key: URLHAUS_AUTH_KEY
+        sync: false
+      - key: PHISHTANK_APP_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: TWILIO_WEBHOOK_URL
+        sync: false
+      - key: TWILIO_VALIDATE_SIGNATURE
+        value: "true"
+
+  - type: web
+    name: bhasha-verify-ai
+    runtime: docker
+    rootDir: ai-service
+    dockerfilePath: ./Dockerfile
+    plan: standard
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: INTERNAL_SERVICE_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: NODE_BACKEND_URL
+        sync: false
+      - key: WHISPER_MODEL_SIZE
+        value: small
+      - key: WHISPER_DEVICE
+        value: cpu
+      - key: WHISPER_COMPUTE_TYPE
+        value: int8
+      - key: HF_HOME
+        value: /app/app/data/models_cache
+      - key: SENTENCE_TRANSFORMERS_HOME
+        value: /app/app/data/models_cache
+      - key: EMBEDDING_MODEL_NAME
+        value: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+      - key: FAISS_INDEX_DIR
+        value: ./app/data/faiss_index
+      - key: RAG_KNOWLEDGE_BASE_PATH
+        value: ./app/data/official_advisories.json
+      - key: RAG_ALLOW_RUNTIME_DOWNLOAD
+        value: "false"
+      - key: ML_ACTIVE_MODEL_VERSION
+        value: uninitialized

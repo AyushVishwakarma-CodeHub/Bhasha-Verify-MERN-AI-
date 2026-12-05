@@ -1,0 +1,18 @@
+[project]
+name = "bhasha-verify-ai-service"
+version = "1.0.0"
+description = "Python FastAPI ML, Multilingual Heuristic, Vector RAG, and Local Audio Transcription Service"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+
