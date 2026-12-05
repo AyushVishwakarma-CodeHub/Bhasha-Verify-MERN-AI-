@@ -928,7 +928,14 @@ export function validateRasterImageMagic(buffer) {
   return null;
 }
 
-const ALLOWED_SCREENSHOT_HOSTS = ['image.thum.io', 'thum.io', 's0.wp.com', 'wp.com'];
+const ALLOWED_SCREENSHOT_HOSTS = [
+  'image.thum.io',
+  'thum.io',
+  'api.microlink.io',
+  'microlink.io',
+  's0.wp.com',
+  'wp.com',
+];
 
 function isAllowedScreenshotProviderHost(hostname) {
   const host = String(hostname || '').toLowerCase();
@@ -970,8 +977,9 @@ function defaultBinaryImageRequest({
           return cb(null, pinnedIp, family);
         },
         headers: {
-          'User-Agent': 'BhashaVerify-SafeScreenshot/1.0',
-          Accept: 'image/png,image/jpeg,image/webp',
+          'User-Agent':
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          Accept: 'image/webp,image/png,image/jpeg,*/*;q=0.8',
         },
         timeout: timeoutMs,
       },
@@ -1096,28 +1104,53 @@ export async function captureIsolatedScreenshot(
     {
       label: 'thum.io',
       url: `https://image.thum.io/get/width/800/noanimate/${cleanUrl}`,
+      retryOnPlaceholder: false,
+    },
+    {
+      label: 'microlink.io',
+      url: `https://api.microlink.io/?url=${encodeURIComponent(cleanUrl)}&screenshot=true&screenshot.type=jpeg&viewport.width=960&viewport.height=600&embed=screenshot.url`,
+      retryOnPlaceholder: false,
     },
     {
       label: 's0.wp.com',
       url: `https://s0.wp.com/mshots/v1/${encodeURIComponent(cleanUrl)}?w=800`,
+      retryOnPlaceholder: true,
     },
   ];
 
+  const failures = [];
   for (const candidate of candidates) {
     try {
-      const attempt = await fetchProviderScreenshot(candidate.url, candidate.label, {
+      let attempt = await fetchProviderScreenshot(candidate.url, candidate.label, {
         timeoutMs,
         maxBytes,
         dnsLookup,
         binaryRequest,
       });
+      if (
+        !attempt.ok &&
+        candidate.retryOnPlaceholder &&
+        attempt.reason === 'Non-raster or placeholder image skipped'
+      ) {
+        await new Promise((r) => setTimeout(r, 1800));
+        attempt = await fetchProviderScreenshot(candidate.url, candidate.label, {
+          timeoutMs,
+          maxBytes,
+          dnsLookup,
+          binaryRequest,
+        });
+      }
       if (attempt.ok) return attempt;
-    } catch {
-      // Fall through cleanly to next candidate
+      failures.push(`${candidate.label}: ${attempt.reason}`);
+    } catch (err) {
+      failures.push(`${candidate.label}: ${err?.message || 'request failed'}`);
     }
   }
 
-  return { ok: false, reason: 'Screenshot capture unavailable' };
+  return {
+    ok: false,
+    reason: failures[0] || 'Screenshot capture unavailable',
+  };
 }
 
 /**
@@ -1259,6 +1292,11 @@ export async function secureFetchWebpage(
         if (shot?.ok && shot.dataUrl) {
           extracted.webpage.screenshotDataUrl = shot.dataUrl;
           extracted.webpage.screenshotProvider = shot.provider || 'sandbox';
+          extracted.webpage.screenshotStatus = 'captured';
+        } else {
+          extracted.webpage.screenshotStatus = 'unavailable';
+          extracted.webpage.screenshotFailureReason =
+            shot?.reason || 'Screenshot capture unavailable';
         }
       }
 

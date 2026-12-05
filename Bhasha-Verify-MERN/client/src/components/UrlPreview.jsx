@@ -287,7 +287,7 @@ export default function UrlPreview({ urlAnalysis }) {
 
                   {/* Visual Page Header, Isolated Screenshot & Content Preview */}
                   <div className="p-4 space-y-3">
-                    {safeScreenshot && (
+                    {safeScreenshot ? (
                       <div className="rounded-lg overflow-hidden border border-gray-800 bg-gray-900 min-h-[180px] flex items-center justify-center relative">
                         <img
                           src={safeScreenshot}
@@ -308,6 +308,17 @@ export default function UrlPreview({ urlAnalysis }) {
                               : 'ISOLATED SANDBOX CAPTURE • VERIFY BEFORE VISITING'}
                           </span>
                         </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-white/15 bg-black/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-400">
+                        <span>
+                          Visual image preview unavailable for this URL; static HTML DOM proof and text snapshot were captured safely in isolation.
+                        </span>
+                        {wp.screenshotFailureReason && (
+                          <span className="font-mono text-[10px] text-gray-500">
+                            ({sanitizePlainText(wp.screenshotFailureReason, 120)})
+                          </span>
+                        )}
                       </div>
                     )}
 

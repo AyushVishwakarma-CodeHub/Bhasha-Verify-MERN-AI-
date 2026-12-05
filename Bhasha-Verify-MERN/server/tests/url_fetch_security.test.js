@@ -496,6 +496,22 @@ describe('URL Fetch Security, SSRF Guards & Controlled Mock Webpage Tests', () =
     expect(pageWithShot.fetchStatus).toBe('retrieved');
     expect(pageWithShot.webpage.screenshotDataUrl).toBe(validShot.dataUrl);
     expect(pageWithShot.webpage.screenshotProvider).toBe('thum.io');
+
+    // Falls back cleanly from thum.io HTTP 403/429 to microlink.io JPEG capture
+    const jpegHeader = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 0x02)]);
+    const fallbackBinaryMock = jest.fn().mockImplementation(({ parsed }) => {
+      if (parsed.hostname.includes('thum.io')) {
+        return Promise.resolve({ status: 403, headers: {}, buffer: Buffer.alloc(0) });
+      }
+      return Promise.resolve({ status: 200, headers: {}, buffer: jpegHeader });
+    });
+    const fallbackShot = await captureIsolatedScreenshot('https://www.hdfc.bank.in/', {
+      dnsLookup: publicDns,
+      binaryRequest: fallbackBinaryMock,
+    });
+    expect(fallbackShot.ok).toBe(true);
+    expect(fallbackShot.provider).toBe('microlink.io');
+    expect(fallbackShot.mime).toBe('image/jpeg');
   });
 });
 

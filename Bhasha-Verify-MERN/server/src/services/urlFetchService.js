@@ -27,8 +27,8 @@ function runIsolatedWorkerProcess(
 ) {
   return new Promise((resolve) => {
     const wallTimeoutMs = Math.min(
-      35000,
-      timeoutMs * (maxRedirects + 1) + (captureScreenshot ? screenshotTimeoutMs + 1500 : 0) + 2500
+      42000,
+      timeoutMs * (maxRedirects + 1) + (captureScreenshot ? screenshotTimeoutMs * 2 + 2500 : 0) + 2500
     );
 
     const scrubbedEnv = {
