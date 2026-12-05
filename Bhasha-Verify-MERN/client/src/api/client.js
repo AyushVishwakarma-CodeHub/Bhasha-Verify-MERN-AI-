@@ -1,6 +1,17 @@
 import axios from 'axios';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+function resolveApiBaseUrl() {
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.vercel.app') &&
+    import.meta.env.VITE_DISABLE_VERCEL_PROXY !== 'true'
+  ) {
+    return '';
+  }
+  return (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 const CSRF_STORAGE_KEY = 'bv_csrf_token';
 
 let inMemoryAccessToken = null;
@@ -72,7 +83,7 @@ export function registerSessionExpiredHandler(handler) {
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
-  timeout: 30000,
+  timeout: 60000,
 });
 
 const AUTH_SKIP_REFRESH_PATHS = [
@@ -109,7 +120,7 @@ export async function performTokenRefresh() {
         {
           withCredentials: true,
           headers: csrf ? { 'X-CSRF-Token': csrf } : {},
-          timeout: 15000,
+          timeout: 60000,
         }
       )
       .then((res) => {
