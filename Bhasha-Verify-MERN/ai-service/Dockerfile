@@ -30,8 +30,8 @@ COPY app/ ./app/
 RUN mkdir -p /app/app/data/models_cache /app/app/data/faiss_index \
     && python -m app.scripts.init_rag_index
 
-RUN useradd -m appuser && chown -R appuser:appuser /app
+RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
 USER appuser
 
-EXPOSE 8001
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8001}"]
+EXPOSE 7860 8001
+CMD ["sh", "-c", "PORT_VAL=${PORT:-8001}; if [ -z \"${PORT:-}\" ] && [ -n \"${SPACE_ID:-}\" ]; then PORT_VAL=7860; fi; exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT_VAL}"]

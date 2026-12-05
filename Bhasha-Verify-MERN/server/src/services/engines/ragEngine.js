@@ -26,7 +26,7 @@ export function createRagEngine(env) {
           `${env.AI_SERVICE_URL.replace(/\/$/, '')}/analyze/rag`,
           { text: message },
           {
-            timeout: Math.min(env.AI_SERVICE_TIMEOUT_MS, 4000),
+            timeout: Math.min(env.AI_SERVICE_TIMEOUT_MS, 10000),
             headers: env.AI_SERVICE_SHARED_SECRET
               ? { 'X-Internal-Secret': env.AI_SERVICE_SHARED_SECRET }
               : {},
