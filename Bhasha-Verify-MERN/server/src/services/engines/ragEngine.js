@@ -8,7 +8,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ADVISORIES_PATH = path.resolve(__dirname, '../../data/official_advisories.json');
 const GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001';
-const GEMINI_MATCH_THRESHOLD = 0.55;
+const GEMINI_MATCH_THRESHOLD = 0.62;
+const GEMINI_ITEM_MIN_SIMILARITY = 0.60;
 
 const ENTITY_ALIASES = {
   RBI: ['rbi', 'reserve bank'],
@@ -186,28 +187,15 @@ export function createRagEngine(env, { geminiClient = null } = {}) {
     }
     const queryVec = normalizeVector(queryValues);
 
+    const mentionedOrgs = detectMentionedEntities(message);
     const ranked = advisories
       .map((rec, idx) => ({
         rec,
         similarity: dotProduct(vectors[idx], queryVec),
       }))
-      .sort((a, b) => b.similarity - a.similarity)
-      .slice(0, 3);
+      .sort((a, b) => b.similarity - a.similarity);
 
-    const retrievedEvidence = ranked.map(({ rec, similarity }) => ({
-      id: rec.id,
-      source_organization: rec.source_organization,
-      category: rec.category,
-      source_url: rec.source_url,
-      verified_date: rec.verified_date,
-      provenance: rec.provenance,
-      content: rec.content,
-      official_domains: rec.official_domains || [],
-      similarity_score: Number(similarity.toFixed(4)),
-    }));
-
-    const bestSim = retrievedEvidence[0]?.similarity_score ?? 0;
-    const mentionedOrgs = detectMentionedEntities(message);
+    const bestSim = ranked[0] ? Number(ranked[0].similarity.toFixed(4)) : 0;
     const messageDomains = extractDomains(message);
     const hasUnsafePrompt = UNSAFE_REQUEST_RE.test(String(message || ''));
 
@@ -220,6 +208,29 @@ export function createRagEngine(env, { geminiClient = null } = {}) {
     } else if (mentionedOrgs.length > 0) {
       evidenceStatus = 'entity_mentioned_low_semantic_match';
     }
+
+    const relevantRanked =
+      evidenceStatus === 'insufficient_evidence'
+        ? []
+        : ranked
+            .filter(
+              ({ rec, similarity }) =>
+                similarity >= GEMINI_ITEM_MIN_SIMILARITY ||
+                mentionedOrgs.includes(rec.source_organization)
+            )
+            .slice(0, 3);
+
+    const retrievedEvidence = relevantRanked.map(({ rec, similarity }) => ({
+      id: rec.id,
+      source_organization: rec.source_organization,
+      category: rec.category,
+      source_url: rec.source_url,
+      verified_date: rec.verified_date,
+      provenance: rec.provenance,
+      content: rec.content,
+      official_domains: rec.official_domains || [],
+      similarity_score: Number(similarity.toFixed(4)),
+    }));
 
     if (mentionedOrgs.length > 0) {
       const allowedDomains = new Set();

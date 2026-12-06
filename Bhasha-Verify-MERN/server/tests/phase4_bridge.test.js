@@ -173,6 +173,10 @@ describe('Phase 4 Node-to-FastAPI Bridge & ExperimentLog Isolation', () => {
           if (lower.includes('library')) {
             return { values: [0, 0, 0, 1] };
           }
+          if (lower.includes('storymax')) {
+            // Simulates 0.55 cosine similarity against [1,0,0,0] advisories and 0 against [0,1,0,0] (below 0.62 threshold)
+            return { values: [0.55, 0, 0.835, 0] };
+          }
           if (lower.includes('sbi') || lower.includes('kyc') || lower.includes('otp')) {
             return { values: [1, 0, 0, 0] };
           }
@@ -194,9 +198,16 @@ describe('Phase 4 Node-to-FastAPI Bridge & ExperimentLog Isolation', () => {
     expect(scamRag.embeddingModel).toBe('gemini-embedding-001');
     expect(scamRag.retrievedEvidence[0].source_url).toMatch(/^https:\/\//);
 
+    const promoRag = await rag.analyze('Rs 1 StoryMax entertainment trial offer');
+    expect(promoRag.status).toBe('completed');
+    expect(promoRag.evidenceStatus).toBe('insufficient_evidence');
+    expect(promoRag.retrievedEvidence).toEqual([]);
+    expect(promoRag.score).toBeNull();
+
     const unrelatedRag = await rag.analyze('Meet me at the library at 5pm');
     expect(unrelatedRag.status).toBe('completed');
     expect(unrelatedRag.evidenceStatus).toBe('insufficient_evidence');
+    expect(unrelatedRag.retrievedEvidence).toEqual([]);
     expect(unrelatedRag.score).toBeNull();
   });
 });
