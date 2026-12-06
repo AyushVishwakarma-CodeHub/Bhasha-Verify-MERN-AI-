@@ -21,6 +21,7 @@ import { createLlmService } from './services/llmService.js';
 import { createUrlSecurityService } from './services/urlSecurityService.js';
 import { createTranscriptionService } from './services/transcriptionService.js';
 import { createScanService } from './services/scanService.js';
+import { createRagEngine } from './services/engines/ragEngine.js';
 import {
   createTwilioSignatureMiddleware,
   createWhatsAppService,
@@ -109,7 +110,7 @@ export function createApp(
     llmService,
     urlSecurityService,
     mlEngine,
-    ragEngine,
+    ragEngine: ragEngine || createRagEngine(env, { geminiClient }),
   });
   const scanController = createScanController({
     scanService,

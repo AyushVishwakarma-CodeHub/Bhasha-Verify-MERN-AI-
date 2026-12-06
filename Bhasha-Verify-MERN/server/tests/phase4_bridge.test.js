@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { loadEnv } from '../src/config/env.js';
 import { createApp } from '../src/app.js';
+import { createRagEngine } from '../src/services/engines/ragEngine.js';
 import { User } from '../src/models/User.js';
 import { Scan } from '../src/models/Scan.js';
 import { ExperimentLog } from '../src/models/ExperimentLog.js';
@@ -151,5 +152,51 @@ describe('Phase 4 Node-to-FastAPI Bridge & ExperimentLog Isolation', () => {
     expect(expRes.status).toBe(201);
     expect(await ExperimentLog.countDocuments({})).toBe(1);
     expect(await Scan.countDocuments({})).toBe(0);
+  });
+
+  test('In-process Gemini embedding RAG verifies SBI phishing and degrades insufficient evidence cleanly', async () => {
+    const ragOnlyEnv = loadEnv({
+      NODE_ENV: 'test',
+      PORT: '5059',
+      CLIENT_ORIGIN: 'http://localhost:5173',
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/test_unused',
+      JWT_ACCESS_SECRET: 'test-access-secret-minimum-32-characters-long-1234',
+      JWT_REFRESH_SECRET: 'test-refresh-secret-minimum-32-characters-long-5678',
+      GEMINI_API_KEY: 'test-gemini-embed-key',
+    });
+
+    const embedMock = async ({ contents }) => {
+      const list = Array.isArray(contents) ? contents : [contents];
+      return {
+        embeddings: list.map((text) => {
+          const lower = String(text).toLowerCase();
+          if (lower.includes('library')) {
+            return { values: [0, 0, 0, 1] };
+          }
+          if (lower.includes('sbi') || lower.includes('kyc') || lower.includes('otp')) {
+            return { values: [1, 0, 0, 0] };
+          }
+          return { values: [0, 1, 0, 0] };
+        }),
+      };
+    };
+
+    const rag = createRagEngine(ragOnlyEnv, {
+      geminiClient: { models: { embedContent: embedMock } },
+    });
+
+    const scamRag = await rag.analyze(
+      'Urgent SBI KYC blocked! Share OTP 445566 at http://sbi-kyc-fake.tk'
+    );
+    expect(scamRag.status).toBe('completed');
+    expect(scamRag.evidenceStatus).toBe('contradicts_official_advisory');
+    expect(scamRag.score).toBe(85);
+    expect(scamRag.embeddingModel).toBe('gemini-embedding-001');
+    expect(scamRag.retrievedEvidence[0].source_url).toMatch(/^https:\/\//);
+
+    const unrelatedRag = await rag.analyze('Meet me at the library at 5pm');
+    expect(unrelatedRag.status).toBe('completed');
+    expect(unrelatedRag.evidenceStatus).toBe('insufficient_evidence');
+    expect(unrelatedRag.score).toBeNull();
   });
 });

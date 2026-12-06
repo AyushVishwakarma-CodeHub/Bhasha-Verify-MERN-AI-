@@ -1,0 +1,113 @@
+[
+  {
+    "id": "rbi-001",
+    "source_organization": "RBI",
+    "category": "kyc_advisory",
+    "language": "en",
+    "content": "Reserve Bank of India (RBI) never contacts customers via phone calls, SMS, or WhatsApp asking for OTP, PIN, CVV, passwords, or money transfers to unblock bank accounts or complete KYC.",
+    "official_domains": ["rbi.org.in"],
+    "source_url": "https://www.rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "npci-001",
+    "source_organization": "NPCI",
+    "category": "upi_advisory",
+    "language": "en",
+    "content": "Under NPCI UPI rules, a UPI PIN is required only to authorize outgoing payments. Entering a UPI PIN or approving a collect request is never required to receive money, cashback, or refunds.",
+    "official_domains": ["npci.org.in"],
+    "source_url": "https://www.npci.org.in",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "sbi-001",
+    "source_organization": "SBI",
+    "category": "kyc_advisory",
+    "language": "en",
+    "content": "State Bank of India (SBI) never asks customers for confidential credentials such as username, password, debit card PIN, CVV, or OTP, and does not send SMS or WhatsApp links to update KYC. Report phishing to report.phishing@sbi.co.in.",
+    "official_domains": ["sbi.co.in", "onlinesbi.sbi"],
+    "source_url": "https://www.sbi.co.in",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "hdfc-001",
+    "source_organization": "HDFC Bank",
+    "category": "kyc_advisory",
+    "language": "en",
+    "content": "HDFC Bank advises customers never to click unknown links claiming urgent re-KYC or account suspension. KYC updates should only be performed through official HDFC NetBanking, MobileBanking, or an authorized branch.",
+    "official_domains": ["hdfcbank.com"],
+    "source_url": "https://www.hdfcbank.com/personal/need-help/securing-your-account/reporting-of-unauthorised-transactions",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "icici-001",
+    "source_organization": "ICICI Bank",
+    "category": "kyc_advisory",
+    "language": "en",
+    "content": "ICICI Bank never asks for OTPs, PINs, CVVs, or installation of screen-sharing apps such as AnyDesk or TeamViewer for KYC verification. Suspicious links can be reported to antiphishing@icicibank.com.",
+    "official_domains": ["icicibank.com"],
+    "source_url": "https://www.icicibank.com/online-services/safe-banking/index.html",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "axis-001",
+    "source_organization": "Axis Bank",
+    "category": "kyc_advisory",
+    "language": "en",
+    "content": "Axis Bank advises customers never to respond to calls, SMS, or emails demanding immediate action or threatening account blocking over pending KYC verification.",
+    "official_domains": ["axisbank.com"],
+    "source_url": "https://www.axisbank.com",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "pnb-001",
+    "source_organization": "PNB",
+    "category": "alert",
+    "language": "en",
+    "content": "Punjab National Bank (PNB) warns users to safeguard banking credentials and avoid downloading unverified APK files or granting remote-access permissions or sharing OTPs with unknown callers.",
+    "official_domains": ["pnbindia.in"],
+    "source_url": "https://www.pnbindia.in",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "certin-001",
+    "source_organization": "CERT-In",
+    "category": "alert",
+    "language": "en",
+    "content": "CERT-In advises users to verify sender domains carefully, avoid shortened or unknown links in urgent SMS/WhatsApp alerts, and never install third-party APK files sent via messaging apps.",
+    "official_domains": ["cert-in.org.in"],
+    "source_url": "https://www.cert-in.org.in",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "dot-sanchar-001",
+    "source_organization": "DoT Sanchar Saathi",
+    "category": "alert",
+    "language": "en",
+    "content": "Department of Telecommunications (DoT) provides the Chakshu facility on Sanchar Saathi for reporting suspected fraudulent communications, scam SMS, fake KYC calls, and malicious web links.",
+    "official_domains": ["sancharsaathi.gov.in"],
+    "source_url": "https://www.sancharsaathi.gov.in",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  },
+  {
+    "id": "i4c-cybercrime-001",
+    "source_organization": "National Cyber Crime Reporting Portal",
+    "category": "alert",
+    "language": "en",
+    "content": "Victims of online financial fraud, phishing, or UPI scams in India should immediately call the 24/7 National Cyber Crime Helpline 1930 and file a complaint at cybercrime.gov.in.",
+    "official_domains": ["cybercrime.gov.in"],
+    "source_url": "https://www.cybercrime.gov.in",
+    "verified_date": "2026-12-01",
+    "provenance": "official_public_advisory"
+  }
+]
+
