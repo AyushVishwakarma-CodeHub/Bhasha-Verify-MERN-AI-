@@ -67,8 +67,17 @@ const SUSPICIOUS_TLDS = new Set([
 const OFFICIAL_DOMAINS = [
   'sbi.co.in',
   'onlinesbi.sbi',
+  'remit.sbi',
+  'yonobusiness.sbi',
+  'bank.sbi',
   'sbi.bank.in',
   'onlinesbi.sbi.bank.in',
+  'sbipayments.com',
+  'sbigeneral.in',
+  'sbisecurities.in',
+  'sbimf.com',
+  'sbilife.co.in',
+  'sbicard.com',
   'hdfcbank.com',
   'hdfc.bank.in',
   'hdfcbank.bank.in',
@@ -82,6 +91,7 @@ const OFFICIAL_DOMAINS = [
   'bankofbaroda.bank.in',
   'rbi.org.in',
   'rbi.bank.in',
+  'rbiretaildirect.org.in',
   'npci.org.in',
   'npci.bank.in',
   'incometax.gov.in',
@@ -621,7 +631,7 @@ function parseAttributes(attrString) {
   return attrs;
 }
 
-function isOfficialDomain(hostname) {
+export function isOfficialDomain(hostname) {
   const host = String(hostname || '').toLowerCase();
   return OFFICIAL_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 }
@@ -845,8 +855,11 @@ export function extractWebpageEvidence(
         break;
       }
     }
+    if (/\b(?:update\s+kyc|verify\s+kyc|enter\s+otp|upi\s+pin|collect\s+request)\b/i.test(pageTextForCheck)) {
+      indicators.add('Page text contains KYC/OTP/UPI credential or APK prompt');
+    }
   }
-  if (/\b(?:update\s+kyc|verify\s+kyc|enter\s+otp|upi\s+pin|collect\s+request|download\s+apk)\b/i.test(pageTextForCheck)) {
+  if (/\bdownload\s+apk\b/i.test(pageTextForCheck)) {
     indicators.add('Page text contains KYC/OTP/UPI credential or APK prompt');
   }
 

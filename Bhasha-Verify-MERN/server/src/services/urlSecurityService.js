@@ -4,17 +4,27 @@ import { logger } from '../utils/logger.js';
 import {
   isRestrictedIp,
   isRestrictedHostname,
+  isOfficialDomain,
   validateAndPinDestination,
 } from './urlFetchCore.js';
 import { createUrlFetchService } from './urlFetchService.js';
 
-export { isRestrictedIp, isRestrictedHostname, validateAndPinDestination };
+export { isRestrictedIp, isRestrictedHostname, isOfficialDomain, validateAndPinDestination };
 
 const OFFICIAL_DOMAINS = [
   'sbi.co.in',
   'onlinesbi.sbi',
+  'remit.sbi',
+  'yonobusiness.sbi',
+  'bank.sbi',
   'sbi.bank.in',
   'onlinesbi.sbi.bank.in',
+  'sbipayments.com',
+  'sbigeneral.in',
+  'sbisecurities.in',
+  'sbimf.com',
+  'sbilife.co.in',
+  'sbicard.com',
   'hdfcbank.com',
   'hdfc.bank.in',
   'hdfcbank.bank.in',
@@ -28,6 +38,7 @@ const OFFICIAL_DOMAINS = [
   'bankofbaroda.bank.in',
   'rbi.org.in',
   'rbi.bank.in',
+  'rbiretaildirect.org.in',
   'npci.org.in',
   'npci.bank.in',
   'incometax.gov.in',
@@ -143,8 +154,10 @@ export function analyzeLexicalUrl(urlString) {
     lexicalScore += 20;
   }
 
+  const isOfficial = isOfficialDomain(hostname);
+
   const effectiveParts = parts[0] === 'www' ? parts.slice(1) : parts;
-  if (effectiveParts.length >= 4) {
+  if (!isOfficial && effectiveParts.length >= 4) {
     signals.push('Excessive subdomain nesting');
     lexicalScore += 12;
   }
@@ -153,10 +166,6 @@ export function analyzeLexicalUrl(urlString) {
     signals.push('Unencrypted HTTP link');
     lexicalScore += 10;
   }
-
-  const isOfficial = OFFICIAL_DOMAINS.some(
-    (d) => hostname === d || hostname.endsWith(`.${d}`)
-  );
 
   if (!isOfficial) {
     for (const brand of BRAND_TOKENS) {

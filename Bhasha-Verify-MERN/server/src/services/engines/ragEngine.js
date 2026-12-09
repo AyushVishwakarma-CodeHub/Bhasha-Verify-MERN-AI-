@@ -25,9 +25,21 @@ const ENTITY_ALIASES = {
 };
 
 const EXTRA_OFFICIAL_DOMAINS = {
-  RBI: ['rbi.bank.in'],
+  RBI: ['rbi.bank.in', 'rbiretaildirect.org.in'],
   NPCI: ['npci.bank.in'],
-  SBI: ['sbi.bank.in', 'onlinesbi.sbi.bank.in'],
+  SBI: [
+    'sbi.bank.in',
+    'onlinesbi.sbi.bank.in',
+    'remit.sbi',
+    'yonobusiness.sbi',
+    'bank.sbi',
+    'sbipayments.com',
+    'sbigeneral.in',
+    'sbisecurities.in',
+    'sbimf.com',
+    'sbilife.co.in',
+    'sbicard.com',
+  ],
   'HDFC Bank': ['hdfc.bank.in', 'hdfcbank.bank.in'],
   'ICICI Bank': ['icici.bank.in'],
   'Axis Bank': ['axis.bank.in'],
@@ -35,8 +47,15 @@ const EXTRA_OFFICIAL_DOMAINS = {
 };
 
 const URL_EXTRACT_RE = /https?:\/\/[^\s<>'")]+/gi;
+const DEFENSIVE_DISCLAIMER_RE =
+  /(?:\b(?:never|do\s+not|don't|avoid|refrain\s+from|beware\s+of)\b[^.!?\n]{0,80}\b(?:asks?|asking|share|sharing|send|sending|enter|provide|give|disclose|click|install)\b[^.!?\n]{0,80}|(?:कभी\s+(?:भी)?|किसी\s+के\s+साथ)[^.!?\n।]{0,60}(?:नहीं\s+मांगता|साझा\s+न\s+करें|शेयर\s+न\s+करें))/gi;
 const UNSAFE_REQUEST_RE =
   /\b(otp|pin|cvv|mpin|password|anydesk|teamviewer|apk|update\s+kyc|verify\s+kyc|collect\s+request|approve\s+payment|blocked|suspended)\b/i;
+
+function hasUnsafePromptText(text) {
+  const withoutDisclaimers = String(text || '').replace(DEFENSIVE_DISCLAIMER_RE, ' ');
+  return UNSAFE_REQUEST_RE.test(withoutDisclaimers);
+}
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -197,7 +216,7 @@ export function createRagEngine(env, { geminiClient = null } = {}) {
 
     const bestSim = ranked[0] ? Number(ranked[0].similarity.toFixed(4)) : 0;
     const messageDomains = extractDomains(message);
-    const hasUnsafePrompt = UNSAFE_REQUEST_RE.test(String(message || ''));
+    const hasUnsafePrompt = hasUnsafePromptText(message);
 
     const mismatchFlags = [];
     let evidenceStatus = 'insufficient_evidence';

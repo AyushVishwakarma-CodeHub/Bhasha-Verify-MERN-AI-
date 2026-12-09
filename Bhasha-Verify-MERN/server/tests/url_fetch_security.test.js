@@ -13,7 +13,10 @@ import {
   validateRasterImageMagic,
 } from '../src/services/urlFetchCore.js';
 import { createUrlFetchService } from '../src/services/urlFetchService.js';
-import { createUrlSecurityService } from '../src/services/urlSecurityService.js';
+import {
+  analyzeLexicalUrl,
+  createUrlSecurityService,
+} from '../src/services/urlSecurityService.js';
 
 function makeTestEnv(overrides = {}) {
   return loadEnv({
@@ -606,6 +609,108 @@ describe('Full Scan Pipeline Integration with Retrieved Webpage Evidence', () =>
       'OTP [REDACTED_SECRET]'
     );
     expect(scanRes.body.scan.urlAnalysis[0].webpage.contentSummary).not.toContain('445566');
+  });
+
+  test('10. Official .bank.in portals, SBI/RBI sister links, and defensive OTP/PIN banners do not false-trigger URL or RAG alarms', async () => {
+    const lexical = analyzeLexicalUrl('https://onlinesbi.sbi.bank.in/');
+    expect(lexical.isOfficial).toBe(true);
+    expect(lexical.lexicalScore).toBe(0);
+    expect(lexical.signals).toEqual([]);
+
+    const officialHtml = `
+      <!doctype html>
+      <html>
+        <head><title>State Bank of India</title></head>
+        <body>
+          <nav>
+            <a href="https://www.sbipayments.com/">SBI Payments</a>
+            <a href="https://rbiretaildirect.org.in/">RBI Retail Direct</a>
+            <a href="https://www.sbigeneral.in/portal/downloads">SBI General</a>
+            <a href="https://remit.sbi/">Remit SBI</a>
+            <a href="https://www.sbicard.com/">SBI Card</a>
+            <a href="/personal/update-kyc">Update KYC</a>
+          </nav>
+          <p>SBI never asks for confidential information such as PIN and OTP from customers.</p>
+          <form action="/retail/login"><input type="password" name="pwd" /></form>
+        </body>
+      </html>
+    `;
+
+    const extracted = extractWebpageEvidence(officialHtml, {
+      finalUrl: 'https://onlinesbi.sbi.bank.in/',
+      originalDomain: 'onlinesbi.sbi.bank.in',
+      finalDomain: 'onlinesbi.sbi.bank.in',
+      httpStatus: 200,
+      contentType: 'text/html',
+    });
+
+    expect(extracted.webpage.embeddedLinks).toEqual([]);
+    expect(extracted.webpage.suspiciousIndicators).toEqual([]);
+
+    const safeSbiTransport = async ({ parsed }) => ({
+      finalUrl: parsed.toString(),
+      redirectChain: [parsed.toString()],
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      body: officialHtml,
+      truncated: false,
+    });
+
+    const unitVec = Array.from({ length: 16 }, (_, idx) => (idx === 0 ? 1 : 0));
+    const geminiMock = {
+      models: {
+        embedContent: jest.fn(async ({ contents }) => {
+          if (Array.isArray(contents)) {
+            return { embeddings: contents.map(() => ({ values: unitVec })) };
+          }
+          return { embeddings: [{ values: unitVec }] };
+        }),
+        generateContent: jest.fn(async () => ({
+          text: JSON.stringify({
+            intent: 'safe',
+            scamCategory: 'benign',
+            urgency: 'low',
+            sensitiveRequest: false,
+            detectedLanguage: 'en',
+            confidence: 0.96,
+            explanation: 'Official State Bank of India YONO net-banking portal.',
+          }),
+          usageMetadata: { totalTokenCount: 90 },
+        })),
+      },
+    };
+
+    const app = createApp(makeTestEnv({ NODE_ENV: 'development', AI_SERVICE_URL: '' }), {
+      geminiClient: geminiMock,
+      dnsLookup: jest.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]),
+      httpRequest: safeSbiTransport,
+      httpClient: {
+        post: jest.fn().mockResolvedValue({ data: { threats: [], query_status: 'no_results', results: {} } }),
+        get: jest.fn().mockResolvedValue({ data: {} }),
+      },
+    });
+
+    const reg = await request(app).post('/api/auth/register').send({
+      fullName: 'Official Bank Tester',
+      email: 'officialbank@example.com',
+      password: 'StrongPassword123!',
+    });
+
+    const res = await request(app)
+      .post('/api/scans/text')
+      .set('Authorization', `Bearer ${reg.body.accessToken}`)
+      .send({ message: 'https://onlinesbi.sbi.bank.in/' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.scan.detectionResult).toBe('Safe');
+    expect(res.body.scan.riskScore).toBeLessThan(10);
+    expect(res.body.scan.urlAnalysis[0].riskSignals).toEqual([]);
+    expect(res.body.scan.engineBreakdown.rag.status).toBe('completed');
+    expect(res.body.scan.engineBreakdown.rag.score).toBeNull();
+    expect(res.body.scan.engineBreakdown.rag.mismatchFlags).toEqual([]);
+    expect(res.body.scan.engineBreakdown.rag.evidenceStatus).not.toBe(
+      'contradicts_official_advisory'
+    );
   });
 });
 

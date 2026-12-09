@@ -27,11 +27,23 @@ ENTITY_ALIASES = {
     "National Cyber Crime Reporting Portal": ["cybercrime", "1930"],
 }
 
-# Verified RBI .bank.in domain migration aliases (preserves existing FAISS kb_hash)
+# Verified RBI .bank.in and official subsidiary aliases (preserves existing FAISS kb_hash)
 EXTRA_OFFICIAL_DOMAINS = {
-    "RBI": ["rbi.bank.in"],
+    "RBI": ["rbi.bank.in", "rbiretaildirect.org.in"],
     "NPCI": ["npci.bank.in"],
-    "SBI": ["sbi.bank.in", "onlinesbi.sbi.bank.in"],
+    "SBI": [
+        "sbi.bank.in",
+        "onlinesbi.sbi.bank.in",
+        "remit.sbi",
+        "yonobusiness.sbi",
+        "bank.sbi",
+        "sbipayments.com",
+        "sbigeneral.in",
+        "sbisecurities.in",
+        "sbimf.com",
+        "sbilife.co.in",
+        "sbicard.com",
+    ],
     "HDFC Bank": ["hdfc.bank.in", "hdfcbank.bank.in"],
     "ICICI Bank": ["icici.bank.in"],
     "Axis Bank": ["axis.bank.in"],
@@ -39,11 +51,22 @@ EXTRA_OFFICIAL_DOMAINS = {
 }
 
 URL_EXTRACT_RE = re.compile(r"https?://[^\s<>\"')]+", re.IGNORECASE)
+DEFENSIVE_DISCLAIMER_RE = re.compile(
+    r"(?:\b(?:never|do\s+not|don't|avoid|refrain\s+from|beware\s+of)\b[^.!?\n]{0,80}"
+    r"\b(?:asks?|asking|share|sharing|send|sending|enter|provide|give|disclose|click|install)\b[^.!?\n]{0,80}"
+    r"|(?:कभी\s+(?:भी)?|किसी\s+के\s+साथ)[^.!?\n।]{0,60}(?:नहीं\s+मांगता|साझा\s+न\s+करें|शेयर\s+न\s+करें))",
+    re.IGNORECASE,
+)
 UNSAFE_REQUEST_RE = re.compile(
     r"\b(otp|pin|cvv|mpin|password|anydesk|teamviewer|apk|update\s+kyc|verify\s+kyc|"
     r"collect\s+request|approve\s+payment|blocked|suspended)\b",
     re.IGNORECASE,
 )
+
+
+def _has_unsafe_prompt(text: str) -> bool:
+    cleaned = DEFENSIVE_DISCLAIMER_RE.sub(" ", text or "")
+    return bool(UNSAFE_REQUEST_RE.search(cleaned))
 
 
 def _extract_domains(text: str) -> list[str]:
@@ -306,7 +329,7 @@ class RagVerifier:
 
         best_sim = retrieved_evidence[0]["similarity_score"] if retrieved_evidence else 0.0
         message_domains = _extract_domains(text)
-        has_unsafe_prompt = bool(UNSAFE_REQUEST_RE.search(text or ""))
+        has_unsafe_prompt = _has_unsafe_prompt(text)
 
         mismatch_flags: list[str] = []
         evidence_status = "insufficient_evidence"

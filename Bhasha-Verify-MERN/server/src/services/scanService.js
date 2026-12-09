@@ -6,6 +6,7 @@ import { ruleEngine } from './engines/ruleEngine.js';
 import { createMlEngine } from './engines/mlEngine.js';
 import { createRagEngine } from './engines/ragEngine.js';
 import { fuseEngineSignals } from './engines/hybridEngine.js';
+import { isOfficialDomain } from './urlSecurityService.js';
 
 /**
  * Redacts high-risk personal/financial numbers (OTPs, Aadhaar, card digits, phone numbers)
@@ -101,7 +102,8 @@ export function createScanService(
         (u.fetchStatus === 'retrieved' || u.fetchStatus === 'partial')
     );
 
-    const combinedPageText = retrievedUrlEvidence
+    const untrustedPageText = retrievedUrlEvidence
+      .filter((u) => !isOfficialDomain(u.webpage?.finalDomain || u.domain))
       .map((u) => {
         const wp = u.webpage;
         return [
@@ -119,8 +121,8 @@ export function createScanService(
       .trim();
 
     let ruleResult = baseRuleResult;
-    if (combinedPageText) {
-      const pageRuleResult = ruleEngine.analyze(combinedPageText);
+    if (untrustedPageText) {
+      const pageRuleResult = ruleEngine.analyze(untrustedPageText);
       ruleResult = {
         ...baseRuleResult,
         // Keep baseRuleResult.matches bound to originalMessage for RiskHighlights.jsx
@@ -130,8 +132,8 @@ export function createScanService(
       };
     }
 
-    const ragInput = combinedPageText
-      ? `${String(message).slice(0, 1200)}\n${combinedPageText.slice(0, 1500)}`
+    const ragInput = untrustedPageText
+      ? `${String(message).slice(0, 1200)}\n${untrustedPageText.slice(0, 1500)}`
       : message;
 
     // Stage 2: LLM & RAG inspect original message alongside retrieved webpage evidence

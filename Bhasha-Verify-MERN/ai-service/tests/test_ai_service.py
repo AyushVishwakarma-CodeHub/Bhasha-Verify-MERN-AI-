@@ -264,6 +264,23 @@ def test_rag_indexing_retrieval_and_missing_evidence(tmp_path):
     assert official_bank_in.status_code == 200
     assert official_bank_in.json()["mismatch_flags"] == []
 
+    # Defensive disclaimers & official SBI sister domains must not trigger RAG false alarms
+    official_sbi_disclaimer = client.post(
+        "/analyze/rag",
+        json={
+            "text": (
+                "SBI never asks for PIN and OTP from customers. "
+                "Visit https://onlinesbi.sbi.bank.in/ or https://www.sbicard.com/"
+            )
+        },
+        headers=headers,
+    )
+    assert official_sbi_disclaimer.status_code == 200
+    sbi_data = official_sbi_disclaimer.json()
+    assert sbi_data["mismatch_flags"] == []
+    assert sbi_data["risk_score"] is None
+    assert sbi_data["evidence_status"] != "contradicts_official_advisory"
+
 
 def _build_synthetic_test_fixture_dataset():
     # Marked explicitly as synthetic_fixture — used ONLY inside unit tests
